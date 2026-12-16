@@ -1,0 +1,1 @@
+https://scd-expense-tracker.vercel.app
