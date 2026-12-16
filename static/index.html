@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    header p {
+      color: #6b7280;
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .card .label {
+      font-size: 0.8rem;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .card .value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    .badge.healthy { background: #dcfce7; color: #166534; }
+    .badge.warning { background: #fef9c3; color: #854d0e; }
+    .badge.exceeded { background: #fee2e2; color: #991b1b; }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .panel h2 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: #111827;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    input, select, button {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 0.92rem;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .error {
+      color: #b91c1c;
+      font-size: 0.86rem;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+    ul.expense-list {
+      list-style: none;
+    }
+    ul.expense-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    ul.expense-list li:last-child { border-bottom: none; }
+    .expense-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cat-tag {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .expense-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .amount { font-weight: 700; }
+    .delete-btn {
+      background: #f3f4f6;
+      color: #6b7280;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+    }
+    .delete-btn:hover { background: #fee2e2; color: #991b1b; }
+    .empty {
+      text-align: center;
+      color: #9ca3af;
+      padding: 20px 0;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Simple Expense Tracker</h1>
+      <p>FastAPI + HTML lightweight budget tracker</p>
+    </header>
+
+    <div class="cards">
+      <div class="card">
+        <div class="label">Total Spent</div>
+        <div class="value" id="totalSpent">$0.00</div>
+      </div>
+      <div class="card">
+        <div class="label">Monthly Budget</div>
+        <div class="value" id="budgetLimit">$500.00</div>
+      </div>
+      <div class="card">
+        <div class="label">Remaining</div>
+        <div class="value" id="remaining">$500.00</div>
+      </div>
+      <div class="card">
+        <div class="label">Status</div>
+        <div><span class="badge healthy" id="statusBadge">healthy</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Add Expense</h2>
+      <form id="expenseForm" class="form-row">
+        <input type="text" id="title" placeholder="Expense title (e.g. Lunch)" required />
+        <input type="number" id="amount" placeholder="Amount" step="0.01" min="0.01" required />
+        <select id="category">
+          <option value="Food">Food</option>
+          <option value="Transport">Transport</option>
+          <option value="Bills">Bills</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Other">Other</option>
+        </select>
+        <button type="submit">Add</button>
+      </form>
+      <div class="error" id="errorMsg"></div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label for="filterCategory"><strong>Filter:</strong></label>
+          <select id="filterCategory">
+            <option value="">All Categories</option>
+            <option value="Food">Food</option>
+            <option value="Transport">Transport</option>
+            <option value="Bills">Bills</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <input type="number" id="newBudget" placeholder="Set budget" step="1" min="1" style="width: 120px;" />
+          <button type="button" id="updateBudgetBtn">Update Budget</button>
+        </div>
+      </div>
+
+      <ul class="expense-list" id="expenseList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const fmt = (n) => (n < 0 ? `-$${Math.abs(n).toFixed(2)}` : `$${Number(n).toFixed(2)}`);
+
+    async function loadExpenses() {
+      const cat = document.getElementById("filterCategory").value;
+      const url = cat ? `/api/expenses?category=${encodeURIComponent(cat)}` : "/api/expenses";
+      const res = await fetch(url);
+      const data = await res.json();
+
+      document.getElementById("totalSpent").textContent = fmt(data.budget.total_spent);
+      document.getElementById("budgetLimit").textContent = fmt(data.budget.budget_limit);
+      document.getElementById("remaining").textContent = fmt(data.budget.remaining);
+
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = `${data.budget.status} (${data.budget.percent_used}%)`;
+      badge.className = `badge ${data.budget.status}`;
+
+      const list = document.getElementById("expenseList");
+      if (!data.expenses.length) {
+        list.innerHTML = '<li class="empty">No expenses found.</li>';
+        return;
+      }
+
+      list.innerHTML = data.expenses
+        .map(
+          (e) => `
+          <li>
+            <div class="expense-meta">
+              <span class="cat-tag">${e.category}</span>
+              <span>${e.title}</span>
+            </div>
+            <div class="expense-right">
+              <span class="amount">${fmt(e.amount)}</span>
+              <button class="delete-btn" onclick="deleteExpense(${e.id})">Delete</button>
+            </div>
+          </li>`
+        )
+        .join("");
+    }
+
+    document.getElementById("expenseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = document.getElementById("errorMsg");
+      err.textContent = "";
+
+      const payload = {
+        title: document.getElementById("title").value,
+        amount: parseFloat(document.getElementById("amount").value),
+        category: document.getElementById("category").value,
+      };
+
+      const res = await fetch("/api/expenses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const body = await res.json();
+        err.textContent = body.detail || "Could not add expense.";
+        return;
+      }
+
+      document.getElementById("title").value = "";
+      document.getElementById("amount").value = "";
+      await loadExpenses();
+    });
+
+    async function deleteExpense(id) {
+      await fetch(`/api/expenses/${id}`, { method: "DELETE" });
+      await loadExpenses();
+    }
+
+    document.getElementById("filterCategory").addEventListener("change", loadExpenses);
+
+    document.getElementById("updateBudgetBtn").addEventListener("click", async () => {
+      const val = parseFloat(document.getElementById("newBudget").value);
+      const err = document.getElementById("errorMsg");
+      err.textContent = "";
+      if (!val || val <= 0) {
+        err.textContent = "Please enter a budget greater than zero.";
+        return;
+      }
+      const res = await fetch("/api/budget", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ budget_limit: val }),
+      });
+      if (!res.ok) {
+        const body = await res.json();
+        err.textContent = body.detail || "Could not update budget.";
+        return;
+      }
+      document.getElementById("newBudget").value = "";
+      await loadExpenses();
+    });
+
+    loadExpenses();
+  </script>
+</body>
+</html>
