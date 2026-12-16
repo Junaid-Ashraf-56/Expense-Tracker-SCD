@@ -77,17 +77,37 @@ def filter_expenses(
     min_amount: float | None = None,
     max_amount: float | None = None,
 ) -> list[dict[str, Any]]:
-    """Filter expenses by category and optional min/max amount bounds."""
-    result = []
-    for item in expenses:
+    """Filter expenses by category and optional min/max amount bounds.
+
+    Refactored for stronger input validation, error handling, and readability.
+    """
+    if not isinstance(expenses, list):
+        raise ValueError("Expenses must be a list.")
+
+    if category is not None and category not in ALLOWED_CATEGORIES:
+        raise ValueError(f"Category must be one of: {', '.join(ALLOWED_CATEGORIES)}.")
+
+    for label, bound in (("min_amount", min_amount), ("max_amount", max_amount)):
+        if bound is not None:
+            if isinstance(bound, bool) or not isinstance(bound, (int, float)) or not math.isfinite(bound):
+                raise ValueError(f"{label} must be a finite number.")
+            if bound < 0:
+                raise ValueError(f"{label} must be non-negative.")
+
+    if min_amount is not None and max_amount is not None and min_amount > max_amount:
+        raise ValueError("min_amount cannot be greater than max_amount.")
+
+    def _matches(item: dict[str, Any]) -> bool:
+        amount = item.get("amount", 0)
         if category is not None and item.get("category") != category:
-            continue
-        if min_amount is not None and item.get("amount", 0) < min_amount:
-            continue
-        if max_amount is not None and item.get("amount", 0) > max_amount:
-            continue
-        result.append(item)
-    return result
+            return False
+        if min_amount is not None and amount < min_amount:
+            return False
+        if max_amount is not None and amount > max_amount:
+            return False
+        return True
+
+    return [item for item in expenses if _matches(item)]
 
 
 def calculate_budget_status(total_spent: float, budget_limit: float) -> dict[str, Any]:
